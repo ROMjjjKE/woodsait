@@ -137,3 +137,69 @@
     render();
   }
 })();
+/* ===== заявка: отправка в Telegram =====
+   Чтобы заявки приходили в Telegram, впишите сюда токен бота и chat_id:
+   window.VS_NOTIFY = { tgToken: '123456789:AA...', tgChat: '123456789' };
+   Без них форма откроет Telegram с готовым текстом заявки. */
+window.VS_NOTIFY = window.VS_NOTIFY || { tgToken: '', tgChat: '' };
+
+(function(){
+  var cfg = window.VS_NOTIFY;
+  var TG_PHONE = '375297422227';
+  var forms = document.querySelectorAll('[data-lead]');
+  if(!forms.length) return;
+
+  function val(f,n){var el=f.elements[n];return el?(el.value||'').trim():'';}
+
+  forms.forEach(function(f){
+    var msg = f.querySelector('[data-lead-msg]');
+    function say(text, err){
+      if(!msg) return;
+      msg.textContent = text;
+      msg.className = 'form__msg' + (err ? ' is-err' : '');
+    }
+
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var name = val(f,'name'), phone = val(f,'phone'), size = val(f,'size'),
+          brus = val(f,'brus'), note = val(f,'note'), agree = f.elements['agree'];
+      var digits = phone.replace(/\D/g,'');
+      if(name.length < 2){ say('Укажите имя — как к вам обращаться.', true); f.elements['name'].focus(); return; }
+      if(digits.length < 9){ say('Проверьте телефон: нужно не меньше 9 цифр.', true); f.elements['phone'].focus(); return; }
+      if(agree && !agree.checked){ say('Отметьте согласие на обработку данных.', true); agree.focus(); return; }
+
+      var text = 'Заявка с сайта ВудСайт\n'
+        + 'Имя: ' + name + '\n'
+        + 'Телефон: ' + phone + '\n'
+        + 'Размер бани: ' + size + '\n'
+        + 'Брус: ' + brus + '\n'
+        + 'Комментарий: ' + (note || '—') + '\n'
+        + 'Страница: ' + location.href;
+
+      function ok(){
+        say('Заявка отправлена. Перезвоним в рабочее время.');
+        f.reset();
+      }
+
+      if(cfg.tgToken && cfg.tgChat){
+        var btn = f.querySelector('button[type="submit"]');
+        if(btn){ btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = 'Отправляем…'; }
+        say('Отправляем заявку…');
+        fetch('https://api.telegram.org/bot' + cfg.tgToken + '/sendMessage', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ chat_id: cfg.tgChat, text: text, disable_web_page_preview: true })
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if(btn){ btn.disabled = false; btn.textContent = btn.dataset.t || 'Отправить заявку'; }
+          if(j && j.ok){ ok(); } else { say('Не получилось отправить. Позвоните: +375 (29) 742-22-27', true); }
+        }).catch(function(){
+          if(btn){ btn.disabled = false; btn.textContent = btn.dataset.t || 'Отправить заявку'; }
+          say('Связь пропала. Позвоните: +375 (29) 742-22-27', true);
+        });
+      } else {
+        window.open('tg://resolve?phone=' + TG_PHONE + '&text=' + encodeURIComponent(text), '_blank');
+        say('Открыл Telegram — текст заявки уже заполнен, осталось отправить.');
+      }
+    });
+  });
+})();
