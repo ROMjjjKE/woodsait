@@ -250,7 +250,8 @@ border-left:4px solid var(--orange)}
 /* пирог стены */
 .pie{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(16px,3vw,36px);align-items:center;margin-top:26px}
 @media(max-width:880px){.pie{grid-template-columns:minmax(0,1fr)}}
-.pie svg{width:100%;height:auto;border-radius:13px}
+.pie svg,.pie img{width:100%;height:auto;border-radius:13px}
+.pie img{background:#fff;border:1px solid var(--line);box-shadow:var(--sh)}
 .pie__list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .pie__list li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);
 border-radius:10px;padding:11px 14px}
